@@ -106,7 +106,7 @@ const AuditLogs = () => {
             return `Transaction cancelled! Reason: "${newVal.reason || 'No reason specified'}"`;
         }
         if (action === 'PRODUCT_CREATE') {
-            return `Added new product: "${newVal.name || 'Product'}" (Code: ${newVal.product_code || 'N/A'}) - Wholesale: ${Number(newVal.purchasePrice || 0).toLocaleString()} FBU, Retail: ${Number(newVal.sellingPrice || 0).toLocaleString()} FBU`;
+            return `Added new product: "${newVal.name || 'Product'}" - Wholesale: ${Number(newVal.purchasePrice || 0).toLocaleString()} FBU, Retail: ${Number(newVal.sellingPrice || 0).toLocaleString()} FBU`;
         }
         if (action === 'PRODUCT_UPDATE') {
             const changes = [];
@@ -122,7 +122,7 @@ const AuditLogs = () => {
             return `Product "${newVal.name || 'Product'}" updated. ${changes.join(', ') || 'Catalog details adjusted.'}`;
         }
         if (action === 'PRODUCT_DELETE') {
-            return `Catalog item permanently deleted: "${oldVal.name || 'Product'}" (Code: ${oldVal.product_code || 'N/A'})`;
+            return `Catalog item permanently deleted: "${oldVal.name || 'Product'}"`;
         }
         if (action === 'STOCK_TRANSFER') {
             return `Stock transferred successfully between locations.`;

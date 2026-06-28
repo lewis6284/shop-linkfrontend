@@ -27,7 +27,7 @@ const ForcePasswordChangeModal = () => {
         try {
             setLoading(true);
             const response = await api.post('/auth/change-password', {
-                oldPassword,
+                //oldPassword,
                 newPassword
             });
 
@@ -35,7 +35,7 @@ const ForcePasswordChangeModal = () => {
             toast.success("Password updated successfully!", { id: loadingId });
             updateUser({ requires_password_change: false });
         } catch (error) {
-            toast.error(error.response?.data?.message || "Failed to update password. Check your current password.", { id: loadingId });
+            toast.error(error.response?.data?.message || "Failed to update password.", { id: loadingId });
         } finally {
             setLoading(false);
         }
@@ -58,7 +58,7 @@ const ForcePasswordChangeModal = () => {
                 </div>
                 <div className="p-8">
                     <form onSubmit={handleSubmit} className="space-y-5">
-                        <div className="space-y-2">
+                        <div className="space-y-2 hidden">
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
                                 Current Password
                             </label>
@@ -67,7 +67,6 @@ const ForcePasswordChangeModal = () => {
                                 value={oldPassword}
                                 onChange={(e) => setOldPassword(e.target.value)}
                                 className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/50 font-bold dark:text-white"
-                                required
                                 disabled={loading}
                             />
                         </div>
