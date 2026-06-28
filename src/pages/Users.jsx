@@ -97,6 +97,7 @@ const Users = () => {
                 pin_code: user.pin_code || '',
                 role: user.role,
                 ShopId: user.ShopId || '',
+                requires_password_change: user.requires_password_change || false,
                 is_active: user.is_active
             });
         } else {
@@ -109,6 +110,7 @@ const Users = () => {
                 password: 'password',
                 pin_code: '1234',
                 role: currentUser?.role === 'manager' ? 'cashier' : 'manager',
+                requires_password_change: false,
                 ShopId: currentUser?.role === 'manager' ? activeShopId : '',
                 is_active: true
             });
@@ -420,18 +422,17 @@ const Users = () => {
 
                     {editingUser && (
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">PIN Code (POS)</label>
-                            <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                                <input
-                                    type="text"
-                                    maxLength="4"
-                                    value={formData.pin_code}
-                                    onChange={(e) => setFormData({...formData, pin_code: e.target.value})}
-                                    className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-brand-500/20"
-                                    placeholder="1234"
-                                />
-                            </div>
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                            <input
+                             type="checkbox"
+                              className="accent-brand-600"
+                               checked={formData.password}
+                               onChange={(e) => setFormData({
+                                ...formData,
+                                password: e.target.checked ? 'password' : '',
+                                requires_password_change: e.target.checked
+                            })}
+                            /> Reset password</label>                            
                         </div>
                     )}
 
