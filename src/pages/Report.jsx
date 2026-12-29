@@ -5,10 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Calendar, Download, Loader2, Search, FileText } from 'lucide-react';
 import Table, { TableRow, TableCell } from '../components/Table';
 import toast from 'react-hot-toast';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { getPrintableCompanyInfo, getCompanyIdentityLines } from '../utils/pdfExport';
-import { getImageUrl } from '../utils/imageUrl';
+import api from '../services/api';
 
 const today = () => new Date().toISOString().split('T')[0];
 const daysAgo = (n) => {
@@ -121,162 +118,28 @@ const Reports = () => {
 
     /* ─── Export to PDF ─── */
     const handleExportPDF = async () => {
-        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-        const shopData = JSON.parse(localStorage.getItem('activeShopData') || '{}');
-        const companyInfo = await getPrintableCompanyInfo(shopData);
-        const reportTitle = reportType === 'inventory' ? 'Inventory Report' : 'Sales Report';
-        const shopName = companyInfo.name || 'ShopLink';
-        
-        const primaryColor = [15, 23, 42];
-        const textColor = [51, 65, 85];
-        const lightGray = [248, 250, 252];
-        const accentColor = [234, 88, 12];
-
-        // ─── DRAW LOGO ───
-        const addImageProcess = new Promise((resolve) => {
-            const img = new Image();
-            img.src = getImageUrl(shopData?.logo_url);
-            img.onload = () => {
-                try {
-                    doc.addImage(img, 'PNG', 14, 14, 32, 32);
-                } catch (e) {
-                    console.error('Failed to draw logo', e);
-                }
-                resolve();
-            };
-            img.onerror = () => {
-                doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-                doc.roundedRect(14, 14, 32, 32, 4, 4, 'F');
-                doc.setTextColor(255, 255, 255);
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(16);
-                doc.text('SL', 30, 34, { align: 'center' });
-                resolve();
-            };
-        });
-
-        await addImageProcess;
-
-        // ─── HEADER TEXT ───
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(14);
-        doc.text(shopName.toUpperCase(), 58, 24);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(100, 116, 139);
-        doc.text(reportTitle.toUpperCase(), 58, 31);
-        
-        getCompanyIdentityLines(companyInfo, { includeLegal: false }).forEach((line, index) => {
-            doc.setFontSize(8);
-            doc.text(line, 58, 37 + (index * 4));
-        });
-
-        // ─── RIGHT SIDE METADATA ───
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.text('REPORT DETAILS', 210, 24, { align: 'right' });
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-        doc.text(`Period: ${startDate} to ${endDate}`, 210, 31, { align: 'right' });
-        doc.text(`Generated: ${new Date().toLocaleString('en-GB')}`, 210, 37, { align: 'right' });
-
-        // ─── DIVIDER LINE ───
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.5);
-        doc.line(14, 52, 283, 52);
-
-        const head = reportType === 'inventory'
-            ? availableColumns.filter(col => selectedColumns.includes(col.key)).map(col => col.label)
-            : ['Product Name', 'Staff Member', 'Price (Fbu)', 'Qty', 'Date', 'Time'];
-
-        const body = filtered.map(r => {
-            if (reportType === 'inventory') {
-                return availableColumns
-                    .filter(col => selectedColumns.includes(col.key))
-                    .map(col => {
-                        const value = r[col.key];
-                        return typeof value === 'number' ? value.toLocaleString() : String(value || '');
-                    });
-            }
-            return [
-                r.product_name,
-                r.staff_name,
-                r.price.toLocaleString(),
-                r.quantity,
-                r.date,
-                r.time,
-            ];
-        });
-
-        // Append totals row for inventory export
-        let totalsRowIndex = null;
-        if (reportType === 'inventory' && availableColumns && availableColumns.length > 0) {
-            const totalsRow = availableColumns
-                .filter(col => selectedColumns.includes(col.key))
-                .map(col => {
-                    if (col.key === 'product_name') return 'Total';
-                    if (col.key === 'total_revenue') return (inventoryTotals.total_revenue || 0).toLocaleString();
-                    if (col.key === 'total_cost' || col.key === 'total_costs') return (inventoryTotals.total_cost || 0).toLocaleString();
-                    if (col.key === 'gross_profit') return (inventoryTotals.gross_profit || 0).toLocaleString();
-                    return '';
-                });
-            totalsRowIndex = body.length;
-            body.push(totalsRow);
+        try {
+            const shopId = JSON.parse(localStorage.getItem('activeShopData') || '{}').id || null;
+            const fileName = `report_${reportType}_${startDate}_${endDate}.pdf`;
+            await api.get(`/reports/${reportType}/pdf`, {
+                params: { start_date: startDate, end_date: endDate, shop_id: shopId },
+                responseType: 'blob'
+            }).then((response) => {
+                const blob = response.data;
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(downloadUrl);
+            });
+            toast.success('PDF exported successfully');
+        } catch (error) {
+            toast.error('Failed to export PDF');
+            console.error('Report PDF error:', error);
         }
-
-        // ─── TABLE WITH STYLED TOTALS ROW ───
-        autoTable(doc, {
-            startY: 58,
-            head: [head],
-            body,
-            styles: { 
-                fontSize: 8, 
-                cellPadding: 4, 
-                font: 'helvetica',
-                textColor: textColor
-            },
-            headStyles: { 
-                fillColor: primaryColor, 
-                textColor: [255, 255, 255], 
-                fontStyle: 'bold', 
-                fontSize: 8 
-            },
-            alternateRowStyles: { fillColor: lightGray },
-            didParseCell: (data) => {
-                // Style the totals row with bold black text on white background
-                if (reportType === 'inventory' && totalsRowIndex !== null && data.row.index === totalsRowIndex) {
-                    data.cell.styles.fillColor = [255, 255, 255];
-                    data.cell.styles.textColor = [0, 0, 0];
-                    data.cell.styles.fontStyle = 'bold';
-                    data.cell.styles.fontSize = 9;
-                }
-            },
-            theme: 'striped',
-        });
-
-        // ─── FOOTER ───
-        const pageHeight = doc.internal.pageSize.height;
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.5);
-        doc.line(14, pageHeight - 20, 283, pageHeight - 20);
-        
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text('THANK YOU FOR YOUR BUSINESS!', 148.5, pageHeight - 13, { align: 'center' });
-        
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7);
-        doc.setTextColor(100, 116, 139);
-        doc.text(`${shopName} | ${new Date().toLocaleDateString('en-GB')}`, 148.5, pageHeight - 8, { align: 'center' });
-
-        doc.save(`report_${reportType}_${startDate}_${endDate}.pdf`);
-        toast.success('PDF exported successfully');
     };
 
     const totalRevenue = filtered.reduce((sum, r) => {

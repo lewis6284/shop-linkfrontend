@@ -58,7 +58,7 @@ export default defineConfig({
           }
         ]
       }
-    })
+    }),
   ],
   resolve: {
     alias: {
@@ -70,12 +70,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-react-core': ['react', 'react-dom/client'],
+          'vendor-router': ['react-router-dom'],
           'vendor-utils': ['axios', 'date-fns'],
           'vendor-ui': ['lucide-react', 'react-hot-toast'],
           'vendor-charts': ['recharts'],
-          'vendor-jspdf': ['jspdf', 'jspdf-autotable'],
-          'vendor-html2canvas': ['html2canvas'],
         }
       }
     }

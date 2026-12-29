@@ -8,10 +8,9 @@ import Modal from '../components/Modal';
 import ConfirmModal from '../components/ConfirmModal';
 import { CreditCard, Search, Calendar, FileText, Download, Eye, DollarSign, Trash2, User as UserIcon, ShieldAlert, Check, XCircle, Clock, AlertCircle, Phone, BadgeCheck, Hourglass } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { getImageUrl } from '../utils/imageUrl';
-import { exportCreditsToPDF, getPrintableCompanyInfo, getCompanyIdentityLines, drawStampBlock } from '../utils/pdfExport';
+import { exportCreditsToPDF } from '../utils/pdfExport';
+import api from '../services/api';
 
 const Sales = () => {
     const { user, activeShopId } = useAuth();
@@ -233,201 +232,25 @@ const Sales = () => {
     };
 
     const handlePrintInvoice = async (sale) => {
-        const invoiceNum = sale.Invoice?.invoice_number || sale.invoice_number || `SAL-${sale.id?.slice(0, 8)}`;
-        const customerName = sale.Customer?.full_name || '________________';
-        const cashierName = sale.User?.full_name || 'System';
-        const activeShopData = JSON.parse(localStorage.getItem('activeShopData') || '{}');
-        const companyInfo = await getPrintableCompanyInfo(activeShopData);
-        const shopName = companyInfo.name || "ShopLink Store";
-
-        const doc = new jsPDF({
-            orientation: 'portrait',
-            unit: 'mm',
-            format: 'a4'
-        });
-
-        const primaryColor = [15, 23, 42];
-        const accentColor = [217, 119, 6];
-        const textColor = [51, 65, 85];
-
-        // Draw Company Logo
-        const addImageProcess = new Promise((resolve) => {
-            const img = new Image();
-            img.src = getImageUrl(activeShopData?.logo_url);
-            img.onload = () => {
-                try {
-                    doc.addImage(img, 'PNG', 20, 20, 32, 32);
-                } catch (e) {
-                    console.error('Failed to draw logo.png', e);
-                }
-                resolve();
-            };
-            img.onerror = () => {
-                doc.setFillColor(15, 23, 42);
-                doc.roundedRect(20, 20, 32, 32, 4, 4, 'F');
-                doc.setTextColor(255, 255, 255);
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(16);
-                doc.text('SL', 36, 40, { align: 'center' });
-                resolve();
-            };
-        });
-
-        await addImageProcess;
-
-        // Header Text Details
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(12);
-        doc.text(shopName.toUpperCase(), 58, 30);
-        
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(100, 116, 139);
-        doc.text('INVOICE / FACTURE CERTIFICATE', 58, 36);
-        getCompanyIdentityLines(companyInfo, { includeLegal: true }).forEach((line, index) => {
-            doc.text(line, 58, 42 + (index * 5));
-        });
-
-        // Right header invoice details
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.text('INVOICE DETAIL', 140, 29);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-        doc.text(`Ref No: ${invoiceNum}`, 140, 33);
-        doc.text(`Date: ${new Date(sale.createdAt).toLocaleDateString('en-GB')}`, 140, 38);
-        doc.text(`Payment: ${sale.paymentMethod || 'CASH'}`, 140, 43);
-        doc.text(`Status: ${sale.status || 'COMPLETED'}`, 140, 48);
-
-        // Divider Line
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.5);
-        doc.line(20, 64, 190, 64);
-
-        // Party Details Section
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10);
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text('CLIENT DETAILS', 20, 74);
-        doc.text('TRANSACTION META', 110, 74);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-        doc.text(`Name: ${customerName}`, 20, 80);
-        doc.text('Type: Retail Customer', 20, 85);
-        doc.text(`Seller: ${cashierName}`, 110, 80);
-        doc.text(`Branch ID: ${activeShopId ? activeShopId.slice(0, 8) : 'N/A'}`, 110, 85);
-
-        // Generate Items Table
-        const tableColumns = [
-            { header: 'ITEM DESCRIPTION', dataKey: 'name' },
-            { header: 'UNIT PRICE', dataKey: 'price', align: 'right' },
-            { header: 'QUANTITY', dataKey: 'qty', align: 'center' },
-            { header: 'TOTAL (FBU)', dataKey: 'total', align: 'right' }
-        ];
-
-        const tableRows = (sale.SaleItems || []).map(item => ({
-            name: (item.Product?.name || 'Unknown Product').toUpperCase(),
-            price: `${Number(item.unitPrice).toLocaleString()} FBU`,
-            qty: String(item.quantity),
-            total: `${Number(item.total || (item.quantity * item.unitPrice)).toLocaleString()} FBU`
-        }));
-
-        autoTable(doc, {
-            columns: tableColumns,
-            body: tableRows,
-            startY: 94,
-            margin: { left: 20, right: 20 },
-            styles: {
-                font: 'helvetica',
-                fontSize: 8,
-                cellPadding: 4,
-                textColor: [51, 65, 85],
-                valign: 'middle'
-            },
-            headStyles: {
-                fillColor: [15, 23, 42],
-                textColor: [255, 255, 255],
-                fontStyle: 'bold',
-                fontSize: 8,
-                halign: 'left'
-            },
-            columnStyles: {
-                price: { halign: 'right' },
-                qty: { halign: 'center' },
-                total: { halign: 'right' }
-            },
-            theme: 'striped'
-        });
-
-        // Totals Calculation Box
-        const finalY = (doc.lastAutoTable?.finalY || doc.previousAutoTable?.finalY || 120) + 12;
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(100, 116, 139);
-        doc.text('Subtotal:', 125, finalY);
-        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.text(`${Number(sale.subtotal || (sale.totalAmount - (sale.taxAmount || 0))).toLocaleString()} FBU`, 190, finalY, { align: 'right' });
-
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(100, 116, 139);
-        doc.text('Tax (VAT Incl):', 125, finalY + 6);
-        doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.text(`${Number(sale.taxAmount || sale.tax_amount || 0).toLocaleString()} FBU`, 190, finalY + 6, { align: 'right' });
-
-        doc.setDrawColor(15, 23, 42);
-        doc.setLineWidth(0.5);
-        doc.line(125, finalY + 10, 190, finalY + 10);
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text('GRAND TOTAL:', 125, finalY + 16);
-        doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]);
-        doc.text(`${Number(sale.totalAmount || sale.total_amount).toLocaleString()} FBU`, 190, finalY + 16, { align: 'right' });
-
-        // Signatures & Stamp Section (Allocated place for signature and stamp)
-        const sigY = finalY + 36;
-        
-        doc.setDrawColor(226, 232, 240);
-        doc.setLineWidth(0.3);
-        
-        // Seller Sign Area
-        doc.line(20, sigY, 80, sigY);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text(`Seller: ${cashierName}`, 20, sigY + 6);
-
-        // Stamp / Verified Area
-        doc.line(130, sigY, 190, sigY);
-        doc.text('Verified Stamp & Date', 130, sigY + 6);
-        
-        await drawStampBlock(doc, companyInfo, { x: 142, y: sigY + 8, width: 48, height: 32 });
-
-        // Premium Footer
-        const pageHeight = doc.internal.pageSize.height;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text('THANK YOU FOR YOUR BUSINESS!', 105, pageHeight - 16, { align: 'center' });
-        
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7);
-        doc.setTextColor(148, 163, 184);
-        doc.text('This is an official document generated digitally by ShopLink ERP.', 105, pageHeight - 10, { align: 'center' });
-
-        // Save PDF File Natively
-        doc.save(`Facture_${invoiceNum}.pdf`);
-        toast.success("Facture PDF downloaded successfully!");
+        try {
+            const invoiceNum = sale.Invoice?.invoice_number || sale.invoice_number || `SAL-${sale.id?.slice(0, 8)}`;
+            const fileName = `Facture_${invoiceNum}.pdf`;
+            await api.get(`/sales/${sale.id}/pdf`, { responseType: 'blob' }).then((response) => {
+                const blob = response.data;
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(downloadUrl);
+            });
+            toast.success("Facture PDF downloaded successfully!");
+        } catch (error) {
+            toast.error('Failed to download invoice PDF');
+            console.error('Invoice PDF error:', error);
+        }
     };
 
     return (

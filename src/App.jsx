@@ -1,25 +1,26 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
-import Layout from './components/Layout';
-
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Shops from './pages/Shops';
-import POS from './pages/POS';
-import AuditLogs from './pages/AuditLogs';
-import Users from './pages/Users';
-import Products from './pages/Products';
-import Stock from './pages/Stock';
-import Sales from './pages/Sales';
-import Customers from './pages/Customers';
-import Suppliers from './pages/Suppliers';
-import Report from './pages/Report';
-import Unauthorized from './pages/Unauthorized';
 import ForcePasswordChangeModal from './components/ForcePasswordChangeModal';
-import CompanySettings from './pages/CompanySettings';
+
+const Layout = lazy(() => import('./components/Layout'));
+const Login = lazy(() => import('./pages/Login'));
+const Unauthorized = lazy(() => import('./pages/Unauthorized'));
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Shops = lazy(() => import('./pages/Shops'));
+const POS = lazy(() => import('./pages/POS'));
+const AuditLogs = lazy(() => import('./pages/AuditLogs'));
+const Users = lazy(() => import('./pages/Users'));
+const Products = lazy(() => import('./pages/Products'));
+const Stock = lazy(() => import('./pages/Stock'));
+const Sales = lazy(() => import('./pages/Sales'));
+const Customers = lazy(() => import('./pages/Customers'));
+const Suppliers = lazy(() => import('./pages/Suppliers'));
+const Report = lazy(() => import('./pages/Report'));
+const CompanySettings = lazy(() => import('./pages/CompanySettings'));
 
 const App = () => {
     return (
@@ -27,7 +28,8 @@ const App = () => {
             <Router basename='shoplink'>
                 <Toaster position="top-right" />
                 <ForcePasswordChangeModal />
-                <Routes>
+                    <Suspense fallback={<div className="flex h-screen items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto" /></div>}>
+                        <Routes>
                     {/* Public routes */}
                     <Route path="/login" element={<Login />} />
                     <Route path="/unauthorized" element={<Unauthorized />} />
@@ -196,8 +198,9 @@ const App = () => {
                     {/* Fallback */}
                     <Route path="/" element={<Navigate to="/login" replace />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-            </Router>
+                        </Routes>
+                    </Suspense>
+                </Router>
         </AuthProvider>
     );
 };
