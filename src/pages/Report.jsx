@@ -53,7 +53,7 @@ const Reports = () => {
 
             const data = await saleService.getAll(params);
             setSales(Array.isArray(data) ? data : (data?.sales || []));
-        } catch (e) {
+        } catch (_e) {
             toast.error('Failed to load report data');
         } finally {
             setLoading(false);

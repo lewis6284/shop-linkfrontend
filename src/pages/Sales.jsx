@@ -8,7 +8,6 @@ import Modal from '../components/Modal';
 import ConfirmModal from '../components/ConfirmModal';
 import { CreditCard, Search, Calendar, FileText, Download, Eye, DollarSign, Trash2, User as UserIcon, ShieldAlert, Check, XCircle, Clock, AlertCircle, Phone, BadgeCheck, Hourglass } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getImageUrl } from '../utils/imageUrl';
 import { exportCreditsToPDF } from '../utils/pdfExport';
 import api from '../services/api';
 
@@ -43,14 +42,6 @@ const Sales = () => {
         saleId: null,
         invoiceNumber: ''
     });
-
-    useEffect(() => {
-        if (activeTab === 'debts') {
-            fetchCredits();
-        } else {
-            fetchSales();
-        }
-    }, [activeTab, activeShopId, user]);
 
     const fetchCredits = async (search = '') => {
         if (!activeShopId) {
@@ -137,7 +128,7 @@ const Sales = () => {
 
             setSales(Array.isArray(completedData) ? completedData : (completedData?.sales || []));
             setPendingSales(Array.isArray(pendingData) ? pendingData : (pendingData?.sales || []));
-        } catch (err) {
+        } catch {
             toast.error("Failed to load transaction data");
             setSales([]);
             setPendingSales([]);
@@ -145,6 +136,14 @@ const Sales = () => {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        if (activeTab === 'debts') {
+            fetchCredits();
+        } else {
+            fetchSales();
+        }
+    }, [activeTab, activeShopId, user]);
 
     const handleCancelClick = (sale) => {
         setConfirmModal({

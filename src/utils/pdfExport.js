@@ -1,4 +1,3 @@
-import { getImageUrl } from '../utils/imageUrl';
 import companySettingService from '../services/companySettingService';
 import api from '../services/api';
 
@@ -35,19 +34,6 @@ export const getCompanyIdentityLines = (companyInfo = {}, { includeLegal = true 
     return lines;
 };
 
-const downloadPdfBlob = async (url, fileName) => {
-    const response = await api.get(url, { responseType: 'blob' });
-    const blob = response.data;
-    const downloadUrl = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(downloadUrl);
-};
-
 const postPdfBlob = async (url, payload, fileName) => {
     const response = await api.post(url, payload, { responseType: 'blob' });
     const blob = response.data;
@@ -71,7 +57,7 @@ export const exportReceiptToPDF = async (receiptData) => {
     }, fileName);
 };
 
-export const exportJournalToPDF = async (entries, societyName = "AL-SUWEDI") => {
+export const exportJournalToPDF = async (entries) => {
     const fileName = `Journal_${new Date().toISOString().split('T')[0]}.pdf`;
     await postPdfBlob('/reports/generate-pdf', {
         type: 'journal',
@@ -81,7 +67,7 @@ export const exportJournalToPDF = async (entries, societyName = "AL-SUWEDI") => 
     }, fileName);
 };
 
-export const exportProductsToPDF = async ({ products = [], shopInfo = {}, priceType = 'retail' }) => {
+export const exportProductsToPDF = async ({ products = [], priceType = 'retail' }) => {
     const fileName = `Products_${new Date().toISOString().split('T')[0]}.pdf`;
     await postPdfBlob('/reports/generate-pdf', {
         type: 'products',
@@ -91,7 +77,7 @@ export const exportProductsToPDF = async ({ products = [], shopInfo = {}, priceT
     }, fileName);
 };
 
-export const exportCreditsToPDF = async ({ credits = [], shopInfo = {}, filter = 'all' }) => {
+export const exportCreditsToPDF = async ({ credits = [], filter = 'all' }) => {
     const fileName = `Credits_${new Date().toISOString().split('T')[0]}.pdf`;
     await postPdfBlob('/reports/generate-pdf', {
         type: 'credits',

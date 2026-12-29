@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -9,17 +9,9 @@ import { useAuth } from '../context/AuthContext';
  *  3. Shop-First Rule: Owner must have activeShopId before accessing dashboard
  *     (bypass with skipShopGuard={true} for /shops page itself)
  */
-const ProtectedRoute = ({ children, allowedRoles, skipShopGuard = false }) => {
-    const { user, loading, activeShopId } = useAuth();
+const ProtectedRoute = ({ children, allowedRoles }) => {
+    const { user, loading } = useAuth();
     const location = useLocation();
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-
-    // Auto-close sidebar on mobile when navigating
-    useEffect(() => {
-        if (window.innerWidth < 1024) {
-            setIsSidebarOpen(false);
-        }
-    }, [location.pathname]);
 
     // 1. Wait for auth to resolve
     if (loading) {

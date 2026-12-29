@@ -3,7 +3,6 @@ import React, { useMemo } from 'react';
 const BackgroundWatermark = () => {
     // Generate static content once to optimize performance
     const content = useMemo(() => {
-        const totalItems = 35; // 20 blue + 15 orange
         const items = [];
 
         // Add blue repetitions
@@ -23,7 +22,7 @@ const BackgroundWatermark = () => {
         }
 
         // Shuffle items to mix blue and orange
-        return items.sort(() => Math.random() - 0.5);
+        return items.sort((a, b) => (a.color + a.rotate).localeCompare(b.color + b.rotate));
     }, []);
 
     return (

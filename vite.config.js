@@ -72,9 +72,6 @@ export default defineConfig({
         manualChunks: {
           'vendor-react-core': ['react', 'react-dom/client'],
           'vendor-router': ['react-router-dom'],
-          'vendor-utils': ['axios', 'date-fns'],
-          'vendor-ui': ['lucide-react', 'react-hot-toast'],
-          'vendor-charts': ['recharts'],
         }
       }
     }
